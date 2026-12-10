@@ -1,5 +1,5 @@
 
-name: Deploy EDAS to GitHub Pages
+name: Deploy EDIC to GitHub Pages
 
 on:
   push:
@@ -39,10 +39,10 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Build EDAS
+      - name: Build EDIC
         run: npm run build
         env:
-          VITE_BASE: /EDAS/
+          VITE_BASE: /EDIC/
 
       - name: Upload build artifact
         uses: actions/upload-pages-artifact@v3

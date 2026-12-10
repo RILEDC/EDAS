@@ -46,7 +46,7 @@ export default function App() {
   };
   const exportJSON = () => {
     if (!workspace) return;
-    download("edas-backup.json",JSON.stringify(workspace,null,2),"application/json");
+    download("edic-backup.json",JSON.stringify(workspace,null,2),"application/json");
     setNotice("Workspace backup exported.");
   };
   const importJSON = async (file?:File) => {
@@ -65,11 +65,11 @@ export default function App() {
     setWorkspace(w=>w?{...w,projects:[...w.projects,p]}:{schemaVersion:1,projects:[p]});
     setActiveId(p.id);
   };
-  if (!workspace || !project) return <div className="loading">Loading EDAS workspace…</div>;
+  if (!workspace || !project) return <div className="loading">Loading EDIC workspace…</div>;
 
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen?"open":""}`}>
-      <div className="brand"><div className="brand-mark"><Cpu size={21}/></div><div><strong>EDAS</strong><span>ENGINEERING ASSURANCE</span></div><button className="icon-button mobile-close" onClick={()=>setMobileOpen(false)}><X/></button></div>
+      <div className="brand"><div className="brand-mark"><Cpu size={21}/></div><div><strong>EDIC</strong><span>ENGINEERING DESIGN INSPECTION CONTROL</span></div><button className="icon-button mobile-close" onClick={()=>setMobileOpen(false)}><X/></button></div>
       <div className="workspace-label">WORKSPACE</div>
       <div className="project-switch">
         <select aria-label="Active project" value={activeId} onChange={e=>setActiveId(e.target.value)}>
@@ -89,7 +89,7 @@ export default function App() {
           Data & Backup
         </NavLink>
       </div>
-      <div className="sidebar-footer">EDAS V1.0 <span>LOCAL-FIRST EDITION</span></div>
+      <div className="sidebar-footer">EDIC V1.0 <span>LOCAL-FIRST EDITION</span></div>
     </aside>
     {mobileOpen && <button className="scrim" aria-label="Close navigation" onClick={()=>setMobileOpen(false)}/>}
     <main className="main-area">
@@ -112,7 +112,7 @@ export default function App() {
           <Route path="/cost" element={<Cost project={project} update={updateProject}/>}/>
           <Route path="/gerber" element={<Gerber project={project} update={updateProject}/>}/>
           <Route path="/reports" element={<Reports project={project}/>}/>
-          <Route path="/data" element={<DataPage onExport={exportJSON} onImport={importJSON} projectCount={workspace.projects.length} onReset={()=>{if(confirm("Delete all local EDAS projects from this browser? Export a backup first.")){const fresh={schemaVersion:1,projects:[emptyProject("New engineering project")]};setWorkspace(fresh);setActiveId(fresh.projects[0].id);}}}/>}/>
+          <Route path="/data" element={<DataPage onExport={exportJSON} onImport={importJSON} projectCount={workspace.projects.length} onReset={()=>{if(confirm("Delete all local EDIC projects from this browser? Export a backup first.")){const fresh={schemaVersion:1,projects:[emptyProject("New engineering project")]};setWorkspace(fresh);setActiveId(fresh.projects[0].id);}}}/>}/>
         </Routes>
       </div>
     </main>
@@ -207,7 +207,7 @@ const bomKeys=["ref","mpn","maker","qty","price","aec","lifecycle","alternate"] 
 function BOM({project,update}:{project:Project;update:(fn:(p:Project)=>Project)=>void}) {
   const patch=(id:string,key:keyof BOMItem,value:string)=>update(p=>({...p,bom:p.bom.map(b=>b.id===id?{...b,[key]:["qty","price"].includes(key)?Number(value):value}:b)}));
   const importCSV=async(file?:File)=>{if(!file)return;try{const rows=parseCSV(await file.text());const headers=rows.shift()?.map(x=>x.trim().toLowerCase())||[];if(!bomKeys.every(k=>headers.includes(k)))throw new Error(`CSV must include: ${bomKeys.join(", ")}`);const items=rows.filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(bomKeys.map(k=>[k,r[headers.indexOf(k)]||""])) as unknown as BOMItem).map(b=>({...b,id:uid(),qty:Number(b.qty)||0,price:Number(b.price)||0}));update(p=>({...p,bom:items}));}catch(e){alert(e instanceof Error?e.message:String(e));}};
-  const exportCSV=()=>download("edas-bom.csv",[bomKeys.join(","),...project.bom.map(b=>bomKeys.map(k=>csvEscape(String(b[k]??""))).join(","))].join("\n"),"text/csv");
+  const exportCSV=()=>download("edic-bom.csv",[bomKeys.join(","),...project.bom.map(b=>bomKeys.map(k=>csvEscape(String(b[k]??""))).join(","))].join("\n"),"text/csv");
   return <><PageHeading eyebrow="COMPONENT ENGINEERING" title="Bill of materials" description="Maintain component references, supplier information, qualification declarations and pricing." actions={<><label className="button button-secondary"><Upload size={15}/> Import CSV<input hidden type="file" accept=".csv" onChange={e=>importCSV(e.target.files?.[0])}/></label><button className="button button-secondary" onClick={exportCSV}><ArrowDownToLine size={15}/> Export CSV</button><button className="button button-primary" onClick={()=>update(p=>({...p,bom:[...p.bom,{id:uid(),ref:"",mpn:"",maker:"",qty:1,price:0,aec:"",lifecycle:"",alternate:""}]}))}><Plus size={15}/> Add line</button></>}/>
     <div className="panel"><div className="panel-heading"><div><h3>Component register</h3><p>Qualification fields are declarations and must be supported by supplier evidence.</p></div><span className="subtle-count">{project.bom.length} line items</span></div>
     <Table headers={["Reference","MPN","Manufacturer","Qty","Unit ₹","AEC qualification","Lifecycle","Alternate","Screening",""]}>{project.bom.map(b=>{const review=!b.mpn||!b.maker||!/^AEC-Q(100|101|102|103|104|200)$/i.test(b.aec)||!/^active$/i.test(b.lifecycle)||b.qty<=0||b.price<0;return <tr key={b.id}>{bomKeys.map(k=><td key={k}><Input type={k==="qty"||k==="price"?"number":"text"} value={b[k]} onChange={v=>patch(b.id,k,v)}/></td>)}<td><span className={`status-badge ${review?"review":"approved"}`}>{review?"Review":"Declared OK"}</span></td><td><button className="icon-button danger-icon" onClick={()=>update(p=>({...p,bom:p.bom.filter(x=>x.id!==b.id)}))}><X size={16}/></button></td></tr>})}</Table>{!project.bom.length&&<Empty text="No BOM components. Add a line or import a CSV file."/>}</div>
@@ -276,13 +276,13 @@ function Reports({project}:{project:Project}) {
   const progress=project.schedule.length?Math.round(project.schedule.reduce((a,t)=>a+t.progress,0)/project.schedule.length):0;
   const print=()=>window.print();
   return <><PageHeading eyebrow="ENGINEERING OUTPUT" title="Project reports" description="Review a consolidated project snapshot and print or save it as PDF." actions={<button className="button button-primary" onClick={print}><FileText size={15}/> Print / Save PDF</button>}/>
-    <div className="report-sheet"><div className="report-head"><div><div className="eyebrow">ENGINEERING DESIGN & ASSURANCE SYSTEM</div><h2>{project.name}</h2><p>Revision {project.revision} · {project.category}</p></div><span className="status-badge">{project.status}</span></div>
+    <div className="report-sheet"><div className="report-head"><div><div className="eyebrow">ENGINEERING DESIGN INSPECTION CONTROL</div><h2>{project.name}</h2><p>Revision {project.revision} · {project.category}</p></div><span className="status-badge">{project.status}</span></div>
       <div className="report-kpis"><div><span>Schedule progress</span><strong>{progress}%</strong></div><div><span>Schedule activities</span><strong>{project.schedule.length}</strong></div><div><span>BOM lines</span><strong>{project.bom.length}</strong></div><div><span>FMEA actions open</span><strong>{project.fmea.filter(f=>f.status!=="Closed"||!f.evidence).length}</strong></div></div>
       <h3>Schedule summary</h3><Table headers={["Activity","Owner","Start","End","Progress"]}>{project.schedule.map(t=><tr key={t.id}><td>{t.name}</td><td>{t.owner}</td><td>{t.start}</td><td>{t.end}</td><td>{t.progress}%</td></tr>)}</Table>
       <h3>Engineering checks</h3><Table headers={["Checkpoint group","Pass","Fail","Open / N/A"]}>{(["DFM","EMC"] as const).map((g,i)=>{const n=(i===0?DFM_ITEMS:EMC_ITEMS).length,vals=Array.from({length:n},(_,j)=>project.checks[`${g}${j}`]?.status||"Open");return <tr key={g}><td>{g}</td><td>{vals.filter(v=>v==="Pass").length}</td><td>{vals.filter(v=>v==="Fail").length}</td><td>{vals.filter(v=>v==="Open"||v==="N/A").length}</td></tr>})}</Table>
       <h3>BOM summary</h3><Table headers={["Reference","MPN","Manufacturer","Qty","Unit price","Extended"]}>{project.bom.map(b=><tr key={b.id}><td>{b.ref}</td><td>{b.mpn}</td><td>{b.maker}</td><td>{b.qty}</td><td>{money(b.price)}</td><td>{money(b.qty*b.price)}</td></tr>)}</Table>
       <h3>FMEA summary</h3><Table headers={["ID","Category","Item","Failure mode","Action","Owner","Status"]}>{project.fmea.map(f=><tr key={f.id}><td>{f.id}</td><td>{f.category}</td><td>{f.item}</td><td>{f.mode}</td><td>{f.action}</td><td>{f.owner}</td><td>{f.status}</td></tr>)}</Table>
-      <p className="report-foot">Generated locally by EDAS. Checklist completion does not itself constitute engineering approval or product release authorization.</p>
+      <p className="report-foot">Generated locally by EDIC. Checklist completion does not itself constitute engineering approval or product release authorization.</p>
     </div>
   </>;
 }
@@ -290,9 +290,9 @@ function DataPage({onExport,onImport,projectCount,onReset}:{onExport:()=>void;on
   return <><PageHeading eyebrow="WORKSPACE SETTINGS" title="Data & backup" description="Manage the data stored in this browser and move project data between devices."/>
     <div className="data-grid"><section className="panel"><div className="settings-icon"><HardDrive/></div><h3>Local workspace</h3><p>Your project data is stored in IndexedDB in this browser profile. It is not automatically synchronized with other engineers or devices.</p><div className="setting-stat"><strong>{projectCount}</strong><span>Projects in this browser</span></div></section>
       <section className="panel"><div className="settings-icon"><ArrowDownToLine/></div><h3>Export workspace</h3><p>Download a JSON backup containing all projects and their engineering records. Store it somewhere safe and repeat backups regularly.</p><button className="button button-primary" onClick={onExport}><ArrowDownToLine size={16}/> Export JSON backup</button></section>
-      <section className="panel"><div className="settings-icon"><Upload/></div><h3>Import / restore</h3><p>Restore an EDAS backup or import a legacy V3 JSON export. Import replaces the current local workspace after confirmation.</p><label className="button button-secondary"><Upload size={16}/> Choose JSON file<input hidden type="file" accept=".json,application/json" onChange={e=>onImport(e.target.files?.[0])}/></label></section>
+      <section className="panel"><div className="settings-icon"><Upload/></div><h3>Import / restore</h3><p>Restore an EDIC backup or import a legacy V3 JSON export. Import replaces the current local workspace after confirmation.</p><label className="button button-secondary"><Upload size={16}/> Choose JSON file<input hidden type="file" accept=".json,application/json" onChange={e=>onImport(e.target.files?.[0])}/></label></section>
       <section className="panel danger-panel"><div className="settings-icon"><Archive/></div><h3>Reset local workspace</h3><p>Remove the current browser workspace and start a new project. Export a backup first if you need to preserve existing records.</p><button className="button button-danger" onClick={onReset}>Reset local data</button></section>
     </div>
-    <div className="callout warning"><Activity size={17}/><span>Local-first limitation: another engineer opening the same GitHub Pages URL sees their own browser database. To collaborate on shared live data, EDAS will need a backend and synchronization layer in a later release.</span></div>
+    <div className="callout warning"><Activity size={17}/><span>Local-first limitation: another engineer opening the same GitHub Pages URL sees their own browser database. To collaborate on shared live data, EDIC will need a backend and synchronization layer in a later release.</span></div>
   </>;
 }

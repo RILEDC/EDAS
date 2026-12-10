@@ -1,3 +1,3 @@
-# EDAS v1.0
+# EDIC v1.0
 
-Engineering Design & Assurance System. Designed for GitHub Pages.
+Engineering Design Inspection Control. Designed for GitHub Pages.

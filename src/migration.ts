@@ -1,18 +1,18 @@
-import type { EDASDatabase, Project, Task, BOMItem, FMEAItem, DocumentRecord } from "./types";
+import type { EDICDatabase, Project, Task, BOMItem, FMEAItem, DocumentRecord } from "./types";
 import { createProject } from "./data/defaults";
 
 const asArray = <T,>(v: unknown): T[] => Array.isArray(v) ? v as T[] : [];
 const str = (v: unknown, fallback = "") => v == null ? fallback : String(v);
 const num = (v: unknown, fallback = 0) => Number.isFinite(Number(v)) ? Number(v) : fallback;
 
-export function migrateBackup(raw: unknown): EDASDatabase {
-  if (!raw || typeof raw !== "object") throw new Error("The selected file is not a valid EDAS JSON backup.");
+export function migrateBackup(raw: unknown): EDICDatabase {
+  if (!raw || typeof raw !== "object") throw new Error("The selected file is not a valid EDIC JSON backup.");
   const input = raw as Record<string, unknown>;
   if (Array.isArray(input.projects)) {
     return {schemaVersion: 1, projects: input.projects as Project[]};
   }
-  // EDAS V3 exported one project as a flat object, with project and revision metadata.
-  const p = createProject(str(input.project, "Imported EDAS V3 project"));
+  // EDIC V3 exported one project as a flat object, with project and revision metadata.
+  const p = createProject(str(input.project, "Imported EDIC V3 project"));
   p.revision = str(input.rev, "A");
   p.schedule = asArray<Record<string, unknown>>(input.tasks).map((t): Task => ({
     id: str(t.id, crypto.randomUUID()), name: str(t.name), owner: str(t.owner),

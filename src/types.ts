@@ -53,4 +53,4 @@ export interface GerberRecord {
 export interface ReleaseRecord {
   owner: string; status: string; note: string; date: string;
 }
-export interface EDASDatabase { schemaVersion: number; projects: Project[]; }
+export interface EDICDatabase { schemaVersion: number; projects: Project[]; }
